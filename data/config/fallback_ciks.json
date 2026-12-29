@@ -134,5 +134,10 @@
   "TWX": {"CIK": "0001105472", "Company Name": "Time Warner Inc.", "Status": "correct", "Sources": ["https://www.sec.gov/edgar/browse/?CIK=0001105472", "https://www.sec.gov/files/company_tickers.json"]},
   "CSRA": {"CIK": "0001648930", "Company Name": "CSRA Inc.", "Status": "correct", "Sources": ["https://www.sec.gov/edgar/browse/?CIK=0001648930", "https://www.sec.gov/files/company_tickers.json"]},
   "LVLT": {"CIK": "0001042121", "Company Name": "Level 3 Communications, Inc.", "Status": "correct", "Sources": ["https://www.sec.gov/edgar/browse/?CIK=0001042121", "https://www.sec.gov/files/company_tickers.json"]},
-  "BHI": {"CIK": "0000008080", "Company Name": "Baker Hughes Inc.", "Status": "correct", "Sources": ["https://www.sec.gov/edgar/browse/?CIK=0000008080", "https://www.sec.gov/files/company_tickers.json"]}
+  "BHI": {"CIK": "0000008080", "Company Name": "Baker Hughes Inc.", "Status": "correct", "Sources": ["https://www.sec.gov/edgar/browse/?CIK=0000008080", "https://www.sec.gov/files/company_tickers.json"]},
+  "CTRA": {"CIK": "0000858470", "Company Name": "Coterra Energy Inc.", "Status": "correct", "Sources": ["https://www.sec.gov/edgar/browse/?CIK=0000858470"]},
+  "DAY": {"CIK": "0001725057", "Company Name": "Dayforce, Inc.", "Status": "correct", "Sources": ["https://www.sec.gov/edgar/browse/?CIK=0001725057"]},
+  "HOLX": {"CIK": "0000859737", "Company Name": "Hologic, Inc.", "Status": "correct", "Sources": ["https://www.sec.gov/edgar/browse/?CIK=0000859737"]},
+  "TFCF": {"CIK": "0001308161", "Company Name": "Twenty-First Century Fox, Inc.", "Status": "correct", "Sources": ["https://www.sec.gov/edgar/browse/?CIK=0001308161"]},
+  "TFCFA": {"CIK": "0001308161", "Company Name": "Twenty-First Century Fox, Inc. (Class A)", "Status": "correct", "Sources": ["https://www.sec.gov/edgar/browse/?CIK=0001308161"]}
 }

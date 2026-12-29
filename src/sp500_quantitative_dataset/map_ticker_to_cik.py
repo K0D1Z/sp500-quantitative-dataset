@@ -51,8 +51,9 @@ def map_ticker_to_cik() -> pd.DataFrame:
     )
     sec_tickers["CIK"] = sec_tickers["CIK"].astype(str).str.zfill(10)
 
-    # Retrieve current S&P 500 companies and historical changes from Wikipedia
-    current_companies, historical_changes = retrieve_companies()
+    # Retrieve current S&P 500 companies and all historical changes since start_date
+    # (including changes after end_date so tickers removed post-end_date still get CIKs)
+    current_companies, historical_changes = retrieve_companies(filter_end_date=False)
     current_companies = current_companies.rename(
         columns={"Symbol": "Ticker", "Security": "Company Name"}
     )

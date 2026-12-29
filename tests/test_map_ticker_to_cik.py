@@ -77,6 +77,25 @@ def test_map_ticker_to_cik_success(mocker):
     assert swy_row["Company Name"] == "Safeway"
 
 
+def test_map_ticker_to_cik_includes_post_end_date_removals(mocker):
+    """
+    Verify map_ticker_to_cik requests historical changes without an end_date cutoff
+    so tickers removed after end_date still get resolved to CIKs.
+    """
+    mock_retrieve = mocker.patch(
+        "sp500_quantitative_dataset.map_ticker_to_cik.retrieve_companies",
+        return_value=(MOCK_CURRENT_COMPANIES, MOCK_HISTORICAL_CHANGES),
+    )
+    mocker.patch("builtins.open", mocker.mock_open())
+    mocker.patch(
+        "sp500_quantitative_dataset.map_ticker_to_cik.json.load",
+        side_effect=[MOCK_SEC_JSON, MOCK_FALLBACK_JSON],
+    )
+
+    map_ticker_to_cik()
+    mock_retrieve.assert_called_once_with(filter_end_date=False)
+
+
 def test_map_ticker_to_cik_missing_warning(mocker, capsys):
     """
     Test the map_ticker_to_cik function to ensure it prints a warning for tickers that are still missing CIKs after the fallback process.

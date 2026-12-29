@@ -15,6 +15,10 @@ def test_categorize_reason():
 
     # M&A (Acquisitions & Mergers)
     assert categorize_reason("Acquired by Microsoft") == "ACQUISITION"
+    assert (
+        categorize_reason("Acquisition of Activision Blizzard by Microsoft.")
+        == "ACQUISITION"
+    )
     assert categorize_reason("Merger with Dow Chemical") == "ACQUISITION"
     assert categorize_reason("Pall taken over") == "ACQUISITION"
     assert categorize_reason("L3 purchased by Harris") == "ACQUISITION"

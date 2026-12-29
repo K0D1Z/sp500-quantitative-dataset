@@ -13,16 +13,38 @@ from sp500_quantitative_dataset.retrieve_companies import (
 from sp500_quantitative_dataset.map_ticker_to_cik import map_ticker_to_cik
 
 
+def _revert_change_row(active_tickers: set[str], row: pd.Series) -> None:
+    """
+    Reverts a single historical constituent change row when walking backwards in time.
+    """
+    added = row.get("Added Ticker")
+    removed = row.get("Removed Ticker")
+
+    # If a company was added on this day, it was NOT in the index the day before
+    if pd.notna(added):
+        added_ticker = str(added).strip()
+        if added_ticker:
+            active_tickers.discard(added_ticker)
+
+    # If a company was removed on this day, it WAS in the index the day before
+    if pd.notna(removed):
+        removed_ticker = str(removed).strip()
+        if removed_ticker:
+            active_tickers.add(removed_ticker)
+
+
 def generate_daily_composition() -> pd.DataFrame:
     """
     Generates a DataFrame containing the daily composition of the S&P 500 index.
-    The algorithm iterates backwards from the end date to the start date, reverting
-    historical changes to reconstruct the index for each day.
+    The algorithm starts from today's constituents, rewinds all changes strictly
+    after ``end_date`` in reverse chronological order, and then iterates backwards
+    from ``end_date`` to ``start_date`` to reconstruct the index day by day.
 
     Returns:
         pd.DataFrame: A DataFrame with columns ['Date', 'Ticker', 'CIK'].
     """
-    current_companies, historical_changes = retrieve_companies()
+    current_companies, historical_changes = retrieve_companies(filter_end_date=False)
+    historical_changes = historical_changes.copy()
     historical_changes["Date"] = pd.to_datetime(historical_changes["Date"])
 
     cik_mapping_df = map_ticker_to_cik()
@@ -33,14 +55,35 @@ def generate_daily_composition() -> pd.DataFrame:
     start_date = pd.to_datetime(config["date_range"]["start_date"])
     end_date = pd.to_datetime(config["date_range"]["end_date"])
 
+    if start_date > end_date:
+        raise ValueError(
+            f"start_date ({start_date.date()}) must be on or before end_date ({end_date.date()})."
+        )
+
     # Create a descending date range for the backward iteration
     date_range = pd.date_range(start=start_date, end=end_date, freq="D")[::-1]
 
     # Initialize the active set of tickers with the current S&P 500 composition
-    active_tickers = set(current_companies["Ticker"].tolist())
+    active_tickers = {
+        str(t).strip()
+        for t in current_companies["Ticker"].dropna().tolist()
+        if str(t).strip()
+    }
 
-    # Group historical changes by date to optimize lookup speed
-    changes_by_date = historical_changes.groupby("Date")
+    # Rewind any changes strictly after end_date (newest to oldest) so active_tickers
+    # accurately reflects the composition as of end_date.
+    post_end_changes = historical_changes[
+        historical_changes["Date"] > end_date
+    ].sort_values(by="Date", ascending=False)
+    for _, row in post_end_changes.iterrows():
+        _revert_change_row(active_tickers, row)
+
+    # Group changes within [start_date, end_date] by date for O(1) daily lookup
+    window_changes = historical_changes[
+        (historical_changes["Date"] >= start_date)
+        & (historical_changes["Date"] <= end_date)
+    ]
+    changes_by_date = window_changes.groupby("Date")
 
     daily_records = []
 
@@ -61,16 +104,7 @@ def generate_daily_composition() -> pd.DataFrame:
             day_changes = changes_by_date.get_group(current_date)
 
             for _, row in day_changes.iterrows():
-                added = row.get("Added Ticker")
-                removed = row.get("Removed Ticker")
-
-                # If a company was added on this day, it was NOT in the index the day before
-                if pd.notna(added) and added in active_tickers:
-                    active_tickers.remove(added)
-
-                # If a company was removed on this day, it WAS in the index the day before
-                if pd.notna(removed):
-                    active_tickers.add(removed)
+                _revert_change_row(active_tickers, row)
 
     # Convert the records list into a DataFrame and sort chronologically
     daily_composition_df = pd.DataFrame(daily_records)

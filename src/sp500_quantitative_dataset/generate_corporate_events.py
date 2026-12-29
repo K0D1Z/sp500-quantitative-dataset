@@ -24,7 +24,15 @@ def categorize_reason(reason_text: str) -> str:
     # Mergers and Acquisitions (M&A)
     if any(
         word in reason_lower
-        for word in ["acquir", "merg", "bought", "takeover", "taken over", "purchased"]
+        for word in [
+            "acquir",
+            "acquisit",
+            "merg",
+            "bought",
+            "takeover",
+            "taken over",
+            "purchased",
+        ]
     ):
         return "ACQUISITION"
 

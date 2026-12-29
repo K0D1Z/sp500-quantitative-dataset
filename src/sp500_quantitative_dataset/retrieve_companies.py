@@ -51,9 +51,17 @@ def _find_table(
     )
 
 
-def retrieve_companies() -> tuple[pd.DataFrame, pd.DataFrame]:
+def retrieve_companies(
+    filter_end_date: bool = True,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """
     Retrieves current S&P 500 companies and historical changes from Wikipedia.
+
+    Args:
+        filter_end_date (bool): If True (default), filters historical changes to
+            ``[start_date, end_date]``. If False, filters only ``Date >= start_date``
+            so callers reconstructing historical point-in-time composition can rewind
+            changes occurring between today and ``end_date``.
 
     Returns:
         tuple: A tuple containing two pandas DataFrames:
@@ -191,9 +199,12 @@ def retrieve_companies() -> tuple[pd.DataFrame, pd.DataFrame]:
     start_date = pd.to_datetime(config["date_range"]["start_date"])
     end_date = pd.to_datetime(config["date_range"]["end_date"])
 
-    mask_historical_changes = (historical_changes["Date"] >= start_date) & (
-        historical_changes["Date"] <= end_date
-    )
+    if filter_end_date:
+        mask_historical_changes = (historical_changes["Date"] >= start_date) & (
+            historical_changes["Date"] <= end_date
+        )
+    else:
+        mask_historical_changes = historical_changes["Date"] >= start_date
     historical_changes = historical_changes[mask_historical_changes]
 
     # Sort chronologically from oldest to newest

@@ -78,3 +78,57 @@ def test_http_error(mocker):
 
     with pytest.raises(HTTPError):
         retrieve_companies()
+
+
+def test_retrieve_companies_filter_end_date_toggle(mocker):
+    """
+    Verify that filter_end_date=True (default) caps historical changes at end_date,
+    while filter_end_date=False retains post-end_date changes needed for historical
+    point-in-time composition rewinding.
+    """
+    html_with_post_end_change = """
+    <html>
+      <body>
+        <table>
+          <tr>
+            <th>Symbol</th><th>Security</th><th>GICS Sector</th><th>GICS Sub-Industry</th><th>Date added</th><th>CIK</th>
+          </tr>
+          <tr>
+            <td>NVDA</td><td>NVIDIA</td><td>Information Technology</td><td>Semiconductors</td><td>2001-11-30</td><td>0001045810</td>
+          </tr>
+        </table>
+        <table>
+          <tr>
+            <th>Date</th><th>Added</th><th>Added</th><th>Removed</th><th>Removed</th><th>Reason</th>
+          </tr>
+          <tr>
+            <th>Date</th><th>Ticker</th><th>Security</th><th>Ticker</th><th>Security</th><th>Reason</th>
+          </tr>
+          <tr>
+            <td>March 15, 2020</td><td>TSLA</td><td>Tesla</td><td>AIV</td><td>Apartment Inv</td><td>Market Cap</td>
+          </tr>
+          <tr>
+            <td>June 1, 2024</td><td>CRWD</td><td>CrowdStrike</td><td>RHI</td><td>Robert Half</td><td>Market Cap</td>
+          </tr>
+        </table>
+      </body>
+    </html>
+    """
+    mock_response = mocker.Mock()
+    mock_response.text = html_with_post_end_change
+    mock_response.raise_for_status.return_value = None
+
+    mocker.patch(
+        "sp500_quantitative_dataset.retrieve_companies.requests.get",
+        return_value=mock_response,
+    )
+    mocker.patch(
+        "sp500_quantitative_dataset.retrieve_companies.config",
+        {"date_range": {"start_date": "2020-01-01", "end_date": "2020-12-31"}},
+    )
+
+    _, changes_bounded = retrieve_companies(filter_end_date=True)
+    assert list(changes_bounded["Added Ticker"]) == ["TSLA"]
+
+    _, changes_unbounded = retrieve_companies(filter_end_date=False)
+    assert list(changes_unbounded["Added Ticker"]) == ["TSLA", "CRWD"]
